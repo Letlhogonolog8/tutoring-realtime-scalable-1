@@ -1,0 +1,80 @@
+import React, { useEffect, useRef } from 'react';
+import { Stack, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { AuthProvider } from '../lib/auth';
+import { ErrorBoundary } from '../components/ErrorBoundary';
+
+if (typeof globalThis.fetch === 'undefined') {
+  // @ts-ignore
+  globalThis.fetch = fetch;
+}
+
+function NotificationHandler() {
+  const router = useRouter();
+  const responseListenerRef = useRef<any>(null);
+  const foregroundListenerRef = useRef<any>(null);
+
+  useEffect(() => {
+    let mounted = true;
+
+    (async () => {
+      try {
+        const Notifications = await import('expo-notifications');
+
+        Notifications.setNotificationHandler({
+          handleNotification: async () => ({
+            shouldShowAlert: true,
+            shouldPlaySound: true,
+            shouldSetBadge: true,
+          }),
+        });
+
+        foregroundListenerRef.current =
+          Notifications.addNotificationReceivedListener(() => {});
+
+        responseListenerRef.current =
+          Notifications.addNotificationResponseReceivedListener((response) => {
+            if (!mounted) return;
+            const data = response.notification.request.content.data as Record<string, any>;
+            const type = data?.type as string | undefined;
+
+            if (type === 'new_booking' || type === 'booking_status_change') {
+              router.push('/(tabs)/profile');
+            } else if (type === 'payment_confirmed') {
+              router.push('/(tabs)/profile');
+            } else if (type === 'new_contact') {
+              router.push('/admin/dashboard');
+            }
+          });
+      } catch {
+        // expo-notifications not available (Expo Go / web)
+      }
+    })();
+
+    return () => {
+      mounted = false;
+      foregroundListenerRef.current?.remove?.();
+      responseListenerRef.current?.remove?.();
+    };
+  }, [router]);
+
+  return null;
+}
+
+export default function RootLayout() {
+  return (
+    <ErrorBoundary>
+      <AuthProvider>
+        <StatusBar style="light" />
+        <NotificationHandler />
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="index" options={{ headerShown: false }} />
+          <Stack.Screen name="auth" options={{ headerShown: false }} />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="checkout" options={{ headerShown: false }} />
+          <Stack.Screen name="admin/dashboard" options={{ headerShown: false }} />
+        </Stack>
+      </AuthProvider>
+    </ErrorBoundary>
+  );
+}

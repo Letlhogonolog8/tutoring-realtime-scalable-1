@@ -1,0 +1,272 @@
+export const COLORS = {
+  primary: '#1a5f7a',
+  primaryDark: '#0d3d52',
+  primaryLight: '#2980b9',
+  accent: '#e74c3c',
+  accentOrange: '#f39c12',
+  gradientStart: '#c026d3',
+  gradientMid: '#7c3aed',
+  gradientEnd: '#0891b2',
+  white: '#ffffff',
+  offWhite: '#f8f9fa',
+  lightGray: '#e9ecef',
+  mediumGray: '#adb5bd',
+  darkGray: '#495057',
+  textPrimary: '#212529',
+  textSecondary: '#6c757d',
+  textLight: '#ffffff',
+  success: '#10b981',
+  warning: '#f59e0b',
+  error: '#ef4444',
+  cardBg: '#ffffff',
+  overlay: 'rgba(0,0,0,0.6)',
+  gold: '#d4a843',
+};
+
+export const FONTS = {
+  regular: 'System',
+  bold: 'System',
+};
+
+export const SPACING = {
+  xs: 4,
+  sm: 8,
+  md: 16,
+  lg: 24,
+  xl: 32,
+  xxl: 48,
+};
+
+export const BORDER_RADIUS = {
+  sm: 6,
+  md: 12,
+  lg: 16,
+  xl: 24,
+  full: 999,
+};
+
+export const SHADOWS = {
+  small: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  medium: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  large: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.2,
+    shadowRadius: 16,
+    elevation: 10,
+  },
+};
+
+export const IMAGES = {
+  tutorSolo: 'https://d64gsuwffb70l.cloudfront.net/69d96e3180b37683a73c3b18_1775857234314_58decf04.jpeg',
+  tutorCouple: 'https://d64gsuwffb70l.cloudfront.net/69d96e3180b37683a73c3b18_1775857249656_424858e5.jpeg',
+  researchFlyer: 'https://d64gsuwffb70l.cloudfront.net/69d96e3180b37683a73c3b18_1775857266799_c8d7f603.jpeg',
+  specialOffer: 'https://d64gsuwffb70l.cloudfront.net/69d96e3180b37683a73c3b18_1775857288234_34c8251b.jpeg',
+  logo: 'https://d64gsuwffb70l.cloudfront.net/69d96e3180b37683a73c3b18_1775857315725_1744d025.png',
+};
+
+export const SERVICES = [
+  {
+    id: '1',
+    category: 'Research',
+    title: 'Thesis Proposal',
+    description: 'Complete thesis proposal writing with research questions, objectives, and methodology framework.',
+    price: 'From R800',
+    turnaround: '3-5 days',
+    icon: 'document-text-outline',
+  },
+  {
+    id: '2',
+    category: 'Research',
+    title: 'Literature Review',
+    description: 'Comprehensive literature review with critical analysis and synthesis of existing research.',
+    price: 'From R1,000',
+    turnaround: '5-7 days',
+    icon: 'library-outline',
+  },
+  {
+    id: '3',
+    category: 'Research',
+    title: 'Research Methodology',
+    description: 'Quantitative, Qualitative, and Mixed Methods research design and methodology chapters.',
+    price: 'From R900',
+    turnaround: '3-5 days',
+    icon: 'flask-outline',
+  },
+  {
+    id: '4',
+    category: 'Research',
+    title: 'Data Collection & Analysis',
+    description: 'Statistical analysis, SPSS, qualitative coding, and comprehensive data interpretation.',
+    price: 'From R1,200',
+    turnaround: '5-10 days',
+    icon: 'bar-chart-outline',
+  },
+  {
+    id: '5',
+    category: 'Research',
+    title: 'Full Thesis',
+    description: 'End-to-end thesis writing from proposal to final submission with revisions included.',
+    price: 'From R5,000',
+    turnaround: '14-30 days',
+    icon: 'school-outline',
+  },
+  {
+    id: '6',
+    category: 'Technical',
+    title: 'Language Editing',
+    description: 'Professional language editing ensuring academic tone, grammar, and style consistency.',
+    price: 'From R500',
+    turnaround: '1-3 days',
+    icon: 'create-outline',
+  },
+  {
+    id: '7',
+    category: 'Technical',
+    title: 'Proofreading',
+    description: 'Thorough proofreading for spelling, punctuation, formatting, and reference accuracy.',
+    price: 'From R400',
+    turnaround: '1-2 days',
+    icon: 'checkmark-done-outline',
+  },
+  {
+    id: '8',
+    category: 'Technical',
+    title: 'Academic Editing',
+    description: 'Structural editing with feedback on argument flow, coherence, and academic rigor.',
+    price: 'From R600',
+    turnaround: '2-4 days',
+    icon: 'pencil-outline',
+  },
+  {
+    id: '9',
+    category: 'Business',
+    title: 'Business Profile',
+    description: 'Professional company profile document for tenders and corporate presentations.',
+    price: 'R900 - R1,200',
+    turnaround: '3-5 days',
+    icon: 'briefcase-outline',
+  },
+  {
+    id: '10',
+    category: 'Business',
+    title: 'Business Plan',
+    description: 'Comprehensive business plan with financial projections, market analysis, and strategy.',
+    price: 'R900 - R1,500',
+    turnaround: '5-7 days',
+    icon: 'trending-up-outline',
+  },
+  {
+    id: '11',
+    category: 'Business',
+    title: 'CK, BBBEE, CSD & SARS',
+    description: 'Company registration, BBBEE certificate, CSD registration, and SARS compliance.',
+    price: 'R600 - R1,600',
+    turnaround: '1-7 days',
+    icon: 'shield-checkmark-outline',
+  },
+  {
+    id: '12',
+    category: 'Business',
+    title: 'Bookkeeping & Accounting',
+    description: 'Monthly bookkeeping, financial statements, and accounting services for businesses.',
+    price: 'From R800/month',
+    turnaround: 'Ongoing',
+    icon: 'calculator-outline',
+  },
+];
+
+export const PRICING_PACKAGES = [
+  {
+    id: 'special1',
+    title: 'Starter Package',
+    subtitle: 'CK, BBBEE, CSD, SARS',
+    price: 'R600',
+    normalPrice: 'R900',
+    features: ['Company Registration (CK)', 'BBBEE Certificate', 'CSD Registration', 'SARS Registration'],
+    isPopular: false,
+  },
+  {
+    id: 'special2',
+    title: 'Professional Package',
+    subtitle: 'CK, BBBEE, CSD, SARS & Profile',
+    price: 'R1,300',
+    normalPrice: 'R1,600',
+    features: ['Company Registration (CK)', 'BBBEE Certificate', 'CSD Registration', 'SARS Registration', 'Business Profile'],
+    isPopular: true,
+  },
+  {
+    id: 'special3',
+    title: 'Enterprise Package',
+    subtitle: 'Full Business Setup',
+    price: 'R2,500',
+    normalPrice: 'R3,500',
+    features: ['All Professional Package items', 'Business Plan', 'Bank Account Setup', 'Business Proposal', 'Compliance Documents'],
+    isPopular: false,
+  },
+];
+
+export const TESTIMONIALS = [
+  {
+    id: '1',
+    name: 'Thabo M.',
+    role: 'Masters Student, UJ',
+    text: 'Kindleah helped me complete my thesis proposal in record time. The quality was exceptional and my supervisor approved it on first submission!',
+    rating: 5,
+  },
+  {
+    id: '2',
+    name: 'Nomsa K.',
+    role: 'PhD Candidate, UP',
+    text: 'The data analysis service was thorough and professional. They explained every statistical test and helped me understand my results.',
+    rating: 5,
+  },
+  {
+    id: '3',
+    name: 'David O.',
+    role: 'Business Owner',
+    text: 'Got my CK, BBBEE, and CSD done in just 3 days. The business profile they created helped us win our first government tender.',
+    rating: 5,
+  },
+  {
+    id: '4',
+    name: 'Lerato P.',
+    role: 'Honours Student, Wits',
+    text: 'The literature review was comprehensive and well-structured. It saved me weeks of work and improved my research significantly.',
+    rating: 4,
+  },
+  {
+    id: '5',
+    name: 'Samuel N.',
+    role: 'Entrepreneur',
+    text: 'Their business plan was detailed and investor-ready. We secured funding within a month of submission. Highly recommended!',
+    rating: 5,
+  },
+  {
+    id: '6',
+    name: 'Palesa D.',
+    role: 'MBA Student, Stellenbosch',
+    text: 'Professional editing service that transformed my dissertation. The feedback was constructive and the turnaround was incredibly fast.',
+    rating: 5,
+  },
+];
+
+export const CONTACT_INFO = {
+  phone1: '084 477 0485',
+  phone2: '062 519 6687',
+  email: 'kindleahinvestment@gmail.com',
+  website: 'www.kindleahinvestment.com',
+  address: 'South Africa',
+};
