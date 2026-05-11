@@ -31,9 +31,10 @@ interface AuthModalProps {
 
 export default function AuthModal({ visible, onClose, loginType = 'client', onAdminSuccess, onUserSuccess }: AuthModalProps) {
   const router = useRouter();
-  const { signIn, signUp, resetPassword, signOut } = useAuth();
+  const { signIn, signInWithUsername, signUp, resetPassword, signOut } = useAuth();
   const [mode, setMode] = useState<AuthMode>('signin');
   const [fullName, setFullName] = useState('');
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -46,6 +47,7 @@ export default function AuthModal({ visible, onClose, loginType = 'client', onAd
 
   const resetForm = () => {
     setFullName('');
+    setUsername('');
     setEmail('');
     setPassword('');
     setConfirmPassword('');
@@ -60,11 +62,11 @@ export default function AuthModal({ visible, onClose, loginType = 'client', onAd
   };
 
   const handleSignIn = async () => {
-    if (!email.trim()) { setError('Please enter your email'); return; }
+    if (!username.trim()) { setError('Please enter your username'); return; }
     if (!password) { setError('Please enter your password'); return; }
     setLoading(true);
     setError('');
-    const { error: authError } = await signIn(email.trim(), password);
+    const { error: authError } = await signInWithUsername(username.trim(), password);
 
     if (authError) {
       setError(authError.message || 'Invalid email or password');
@@ -120,13 +122,16 @@ export default function AuthModal({ visible, onClose, loginType = 'client', onAd
 
   const handleSignUp = async () => {
     if (!fullName.trim()) { setError('Please enter your full name'); return; }
+    if (!username.trim()) { setError('Please enter a username'); return; }
+    if (username.trim().length < 3) { setError('Username must be at least 3 characters'); return; }
+    if (!/^[a-zA-Z0-9_]+$/.test(username.trim())) { setError('Username can only contain letters, numbers and underscores'); return; }
     if (!email.trim()) { setError('Please enter your email'); return; }
     if (!EMAIL_REGEX.test(email.trim())) { setError('Please enter a valid email address'); return; }
     if (password.length < 6) { setError('Password must be at least 6 characters'); return; }
     if (password !== confirmPassword) { setError('Passwords do not match'); return; }
     setLoading(true);
     setError('');
-    const { error: authError } = await signUp(email.trim(), password, fullName.trim());
+    const { error: authError } = await signUp(email.trim(), password, fullName.trim(), username.trim());
     if (authError) {
       setError(authError.message || 'Registration failed. Please try again.');
     } else {
@@ -213,16 +218,15 @@ export default function AuthModal({ visible, onClose, loginType = 'client', onAd
             {/* Sign In Form */}
             {mode === 'signin' && (
               <View style={styles.form}>
-                <Text style={styles.label}>Email Address</Text>
+                <Text style={styles.label}>Username</Text>
                 <View style={styles.inputWrap}>
-                  <Ionicons name="mail-outline" size={18} color={COLORS.mediumGray} />
+                  <Ionicons name="at-outline" size={18} color={COLORS.mediumGray} />
                   <TextInput
                     style={styles.input}
-                    placeholder="your@email.com"
+                    placeholder="your_username"
                     placeholderTextColor={COLORS.mediumGray}
-                    value={email}
-                    onChangeText={(t) => { setEmail(t); setError(''); }}
-                    keyboardType="email-address"
+                    value={username}
+                    onChangeText={(t) => { setUsername(t); setError(''); }}
                     autoCapitalize="none"
                     autoCorrect={false}
                   />
@@ -291,6 +295,20 @@ export default function AuthModal({ visible, onClose, loginType = 'client', onAd
                     placeholderTextColor={COLORS.mediumGray}
                     value={fullName}
                     onChangeText={(t) => { setFullName(t); setError(''); }}
+                  />
+                </View>
+
+                <Text style={styles.label}>Username</Text>
+                <View style={styles.inputWrap}>
+                  <Ionicons name="at-outline" size={18} color={COLORS.mediumGray} />
+                  <TextInput
+                    style={styles.input}
+                    placeholder="choose_a_username"
+                    placeholderTextColor={COLORS.mediumGray}
+                    value={username}
+                    onChangeText={(t) => { setUsername(t); setError(''); }}
+                    autoCapitalize="none"
+                    autoCorrect={false}
                   />
                 </View>
 

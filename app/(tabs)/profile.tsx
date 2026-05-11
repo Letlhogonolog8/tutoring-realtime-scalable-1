@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -70,6 +70,7 @@ export default function ProfileScreen() {
   const [editMode, setEditMode] = useState(false);
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
+  const [username, setUsername] = useState('');
   const [saving, setSaving] = useState(false);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [bookingsCapped, setBookingsCapped] = useState(false);
@@ -81,17 +82,23 @@ export default function ProfileScreen() {
   const [activeTab, setActiveTab] = useState<'profile' | 'bookings' | 'payments' | 'documents'>('profile');
   const [isAdmin, setIsAdmin] = useState(false);
   const [documentKey, setDocumentKey] = useState(0);
+  const paymentsLoadedRef = useRef(false);
 
   useEffect(() => {
     if (profile) {
       setFullName(profile.full_name || '');
       setPhone(profile.phone || '');
+      setUsername(profile.username || '');
     }
   }, [profile]);
 
   useEffect(() => {
     if (user) {
       checkIsAdmin().then(setIsAdmin);
+    } else {
+      paymentsLoadedRef.current = false;
+      setPayments([]);
+      setBookings([]);
     }
   }, [user]);
 
@@ -123,7 +130,7 @@ export default function ProfileScreen() {
 
   const fetchPayments = useCallback(async (force = false) => {
     if (!user) return;
-    if (!force && payments.length > 0) return;
+    if (!force && paymentsLoadedRef.current) return;
     setLoadingPayments(true);
     try {
       const { data, error } = await supabase
@@ -136,12 +143,13 @@ export default function ProfileScreen() {
         const capped = data.length > PAYMENT_LIMIT;
         setPaymentsCapped(capped);
         setPayments((capped ? data.slice(0, PAYMENT_LIMIT) : data) as PaymentHistoryItem[]);
+        paymentsLoadedRef.current = true;
       }
     } catch (err) {
       // silent fail
     }
     setLoadingPayments(false);
-  }, [user, payments.length]);
+  }, [user]);
 
   useEffect(() => {
     if (user) {
@@ -179,8 +187,11 @@ export default function ProfileScreen() {
     await refreshProfile();
     if (activeTab === 'bookings') {
       await Promise.all([fetchBookings(), fetchPayments(true)]);
+    } else if (activeTab === 'payments') {
+      await fetchPayments(true);
+    } else if (activeTab === 'documents') {
+      setDocumentKey((current) => current + 1);
     }
-    if (activeTab === 'payments') await fetchPayments(true);
     setRefreshing(false);
   };
 
@@ -193,6 +204,7 @@ export default function ProfileScreen() {
     const { error } = await updateProfile({
       full_name: fullName.trim(),
       phone: phone.trim(),
+      username: username.trim().toLowerCase(),
     });
     if (error) {
       Alert.alert('Error', 'Failed to update profile. Please try again.');
@@ -337,6 +349,16 @@ export default function ProfileScreen() {
                   placeholder="Enter your full name"
                   placeholderTextColor={COLORS.mediumGray}
                 />
+                <Text style={styles.label}>Username</Text>
+                <TextInput
+                  style={styles.input}
+                  value={username}
+                  onChangeText={setUsername}
+                  placeholder="your_username"
+                  placeholderTextColor={COLORS.mediumGray}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
                 <Text style={styles.label}>Phone Number</Text>
                 <TextInput
                   style={styles.input}
@@ -358,6 +380,7 @@ export default function ProfileScreen() {
                       setEditMode(false);
                       setFullName(profile?.full_name || '');
                       setPhone(profile?.phone || '');
+                      setUsername(profile?.username || '');
                     }}
                     activeOpacity={0.7}
                   >
@@ -389,6 +412,15 @@ export default function ProfileScreen() {
                   <View style={styles.infoContent}>
                     <Text style={styles.infoLabel}>Full Name</Text>
                     <Text style={styles.infoValue}>{profile?.full_name || 'Not set'}</Text>
+                  </View>
+                </View>
+                <View style={styles.infoCard}>
+                  <View style={styles.infoIconWrap}>
+                    <Ionicons name="at-outline" size={20} color={COLORS.primary} />
+                  </View>
+                  <View style={styles.infoContent}>
+                    <Text style={styles.infoLabel}>Username</Text>
+                    <Text style={styles.infoValue}>{profile?.username || 'Not set'}</Text>
                   </View>
                 </View>
                 <View style={styles.infoCard}>

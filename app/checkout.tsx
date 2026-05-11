@@ -24,17 +24,18 @@ import {
   PaymentMethod,
   Payment,
 } from '../lib/payments';
+import { notifyAdmins } from '../lib/push';
 
 export default function CheckoutScreen() {
   const router = useRouter();
   const { user } = useAuth();
   const params = useLocalSearchParams();
   
-  const bookingId = params.bookingId as string;
+  const bookingId = params.bookingId as string | undefined;
   const serviceType = params.serviceType as string;
   const serviceCategory = params.serviceCategory as string;
   const preferredDate = params.preferredDate as string;
-  
+
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod | null>(null);
   const [loading, setLoading] = useState(true);
@@ -131,10 +132,37 @@ export default function CheckoutScreen() {
 
       setPaymentProofName(asset.name);
       Alert.alert('Uploaded', 'Proof of payment uploaded successfully.');
+
+      notifyAdmins(
+        'Proof of Payment Uploaded',
+        `A client has uploaded proof of payment for booking ${bookingId}. Please review and confirm.`,
+        { type: 'new_payment_proof', bookingId, paymentId: payment.id }
+      );
     } finally {
       setUploadingProof(false);
     }
   };
+
+  if (!bookingId) {
+    return (
+      <View style={styles.container}>
+        <Header title="Checkout" />
+        <View style={styles.loadingContainer}>
+          <Ionicons name="alert-circle-outline" size={56} color={COLORS.error} />
+          <Text style={[styles.loadingText, { color: COLORS.error, marginTop: SPACING.md }]}>
+            Invalid checkout link. Please go back and try booking again.
+          </Text>
+          <TouchableOpacity
+            style={[styles.proceedButton, { marginTop: SPACING.lg, backgroundColor: COLORS.primary }]}
+            onPress={() => router.replace('/(tabs)/booking')}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.proceedButtonText}>Back to Booking</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
 
   if (loading) {
     return (

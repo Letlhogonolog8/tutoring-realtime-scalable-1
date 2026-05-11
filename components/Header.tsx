@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { COLORS, IMAGES, SPACING, SHADOWS, BORDER_RADIUS } from '../lib/theme';
 import { useAuth } from '../lib/auth';
 import AuthModal from './AuthModal';
@@ -13,6 +14,7 @@ interface HeaderProps {
 
 export default function Header({ title, showBack, onBack }: HeaderProps) {
   const { user, profile, signOut } = useAuth();
+  const router = useRouter();
   const [authModalVisible, setAuthModalVisible] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
 
@@ -92,7 +94,11 @@ export default function Header({ title, showBack, onBack }: HeaderProps) {
         )}
       </View>
 
-      <AuthModal visible={authModalVisible} onClose={() => setAuthModalVisible(false)} />
+      <AuthModal
+        visible={authModalVisible}
+        onClose={() => setAuthModalVisible(false)}
+        onUserSuccess={() => { setAuthModalVisible(false); router.replace('/'); }}
+      />
     </>
   );
 }

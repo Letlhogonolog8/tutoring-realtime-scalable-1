@@ -3,8 +3,16 @@ import { Platform } from 'react-native';
 
 let notificationHandlerConfigured = false;
 
-function isExpoGo() {
-  return Constants.executionEnvironment === 'storeClient' || Constants.appOwnership === 'expo';
+export function isExpoGo(): boolean {
+  try {
+    return (
+      Constants.executionEnvironment === 'storeClient' ||
+      (Constants.appOwnership as string) === 'expo' ||
+      Platform.OS === 'web'
+    );
+  } catch {
+    return true;
+  }
 }
 
 async function getNotificationsModule() {

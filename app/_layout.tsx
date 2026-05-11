@@ -3,6 +3,7 @@ import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider } from '../lib/auth';
 import { ErrorBoundary } from '../components/ErrorBoundary';
+import { isExpoGo } from '../lib/notifications';
 
 if (typeof globalThis.fetch === 'undefined') {
   // @ts-ignore
@@ -19,6 +20,7 @@ function NotificationHandler() {
 
     (async () => {
       try {
+        if (isExpoGo()) return;
         const Notifications = await import('expo-notifications');
 
         Notifications.setNotificationHandler({
@@ -42,7 +44,7 @@ function NotificationHandler() {
               router.push('/(tabs)/profile');
             } else if (type === 'payment_confirmed') {
               router.push('/(tabs)/profile');
-            } else if (type === 'new_contact') {
+            } else if (type === 'new_contact' || type === 'new_payment_proof') {
               router.push('/admin/dashboard');
             }
           });

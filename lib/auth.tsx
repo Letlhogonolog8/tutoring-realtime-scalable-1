@@ -8,6 +8,8 @@ interface UserProfile {
   full_name: string | null;
   email: string | null;
   phone: string | null;
+  role: 'user' | 'admin' | 'super_admin' | 'tutor';
+  username: string | null;
 }
 
 interface AuthContextType {
@@ -15,8 +17,9 @@ interface AuthContextType {
   profile: UserProfile | null;
   session: any | null;
   loading: boolean;
-  signUp: (email: string, password: string, fullName: string) => Promise<{ error: any }>;
+  signUp: (email: string, password: string, fullName: string, username: string) => Promise<{ error: any }>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
+  signInWithUsername: (username: string, password: string) => Promise<{ error: any }>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<{ error: any }>;
   updateProfile: (updates: Partial<UserProfile>) => Promise<{ error: any }>;
@@ -30,6 +33,7 @@ const AuthContext = createContext<AuthContextType>({
   loading: true,
   signUp: async () => ({ error: null }),
   signIn: async () => ({ error: null }),
+  signInWithUsername: async () => ({ error: null }),
   signOut: async () => {},
   resetPassword: async () => ({ error: null }),
   updateProfile: async () => ({ error: null }),
@@ -102,22 +106,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [fetchProfile]);
 
-  const signUp = async (email: string, password: string, fullName: string) => {
+  const signUp = async (email: string, password: string, fullName: string, username: string) => {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: { full_name: fullName },
+        data: { full_name: fullName, username: username.trim().toLowerCase() },
       },
     });
     if (!error && data.user) {
-      // Manually create profile if trigger didn't fire
-      await supabase.from('profiles').upsert({
-        id: data.user.id,
-        full_name: fullName,
-        email: email,
-        role: 'user', // ✅ FIX: Initialize role for new users
-      });
+      await new Promise(resolve => setTimeout(resolve, 800));
       await fetchProfile(data.user.id);
     }
     return { error };
@@ -129,11 +127,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       password,
     });
     if (!error && data.user) {
-      // ✅ FIX: Add delay to ensure profile is created/loaded
       await new Promise(resolve => setTimeout(resolve, 500));
       await fetchProfile(data.user.id);
     }
     return { error };
+  };
+
+  const signInWithUsername = async (username: string, password: string) => {
+    const { data: emailData, error: rpcError } = await supabase.rpc('get_email_by_username', {
+      p_username: username.trim().toLowerCase(),
+    });
+    if (rpcError || !emailData) {
+      return { error: { message: 'Username not found' } };
+    }
+    return signIn(emailData, password);
   };
 
   const signOut = async () => {
@@ -169,6 +176,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         signUp,
         signIn,
+        signInWithUsername,
         signOut,
         resetPassword,
         updateProfile,
