@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { trackScreen, trackEvent, AnalyticsEvents } from '../../lib/analytics';
 import Header from '../../components/Header';
 import SectionTitle from '../../components/SectionTitle';
 import StatCard from '../../components/StatCard';
@@ -46,6 +47,10 @@ const WHY_US = [
 
 export default function HomeScreen() {
   const router = useRouter();
+
+  useEffect(() => {
+    trackScreen('Home');
+  }, []);
 
   const openWhatsApp = () => {
     const url = 'https://wa.me/27844770485?text=Hi%20Kindleah%2C%20I%20would%20like%20to%20enquire%20about%20your%20services.';
@@ -167,20 +172,58 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Special Offers Image */}
+        {/* Special Offers */}
         <View style={styles.section}>
           <SectionTitle
             title="Special Offers"
             subtitle="Take advantage of our current promotions"
           />
-          <View style={styles.offerImageContainer}>
-            <Image source={{ uri: IMAGES.specialOffer }} style={styles.offerImage} resizeMode="cover" />
-            <View style={styles.offerOverlay}>
-              <View style={styles.offerBadge}>
-                <Text style={styles.offerBadgeText}>LIMITED TIME</Text>
-              </View>
-            </View>
-          </View>
+          {PRICING_PACKAGES.map((pkg) => {
+            const normal = parseInt(pkg.normalPrice.replace(/[^\d]/g, ''), 10);
+            const discounted = parseInt(pkg.price.replace(/[^\d]/g, ''), 10);
+            const saving = normal - discounted;
+            return (
+              <TouchableOpacity
+                key={pkg.id}
+                style={styles.offerCard}
+                onPress={() => router.push('/(tabs)/booking')}
+                activeOpacity={0.85}
+              >
+                {pkg.isPopular && (
+                  <View style={styles.offerPopularBadge}>
+                    <Ionicons name="star" size={11} color={COLORS.white} />
+                    <Text style={styles.offerPopularText}>MOST POPULAR</Text>
+                  </View>
+                )}
+                <View style={styles.offerCardTop}>
+                  <View style={styles.offerCardLeft}>
+                    <Text style={styles.offerCardTitle}>{pkg.title}</Text>
+                    <Text style={styles.offerCardSub}>{pkg.subtitle}</Text>
+                  </View>
+                  <View style={styles.offerPriceCol}>
+                    <Text style={styles.offerNormalPrice}>{pkg.normalPrice}</Text>
+                    <Text style={styles.offerDiscountedPrice}>{pkg.price}</Text>
+                    <View style={styles.offerSaveBadge}>
+                      <Text style={styles.offerSaveText}>Save R{saving.toLocaleString()}</Text>
+                    </View>
+                  </View>
+                </View>
+                <View style={styles.offerDivider} />
+                <View style={styles.offerFeatures}>
+                  {pkg.features.map((f, i) => (
+                    <View key={i} style={styles.offerFeatureRow}>
+                      <Ionicons name="checkmark-circle" size={14} color={COLORS.success} />
+                      <Text style={styles.offerFeatureText}>{f}</Text>
+                    </View>
+                  ))}
+                </View>
+                <View style={styles.offerBookRow}>
+                  <Text style={styles.offerBookText}>Book this package</Text>
+                  <Ionicons name="arrow-forward" size={14} color={COLORS.primary} />
+                </View>
+              </TouchableOpacity>
+            );
+          })}
         </View>
 
         {/* Pricing Packages */}
@@ -218,15 +261,45 @@ export default function HomeScreen() {
         </View>
 
 
-        {/* Research Flyer */}
+        {/* Research Services */}
         <View style={styles.section}>
           <SectionTitle
             title="Research Services"
             subtitle="Quantitative, Qualitative & Mixed Methods expertise"
           />
-          <View style={styles.flyerContainer}>
-            <Image source={{ uri: IMAGES.researchFlyer }} style={styles.flyerImage} resizeMode="cover" />
+          <View style={styles.researchGrid}>
+            {SERVICES.filter((s) => s.category === 'Research' || s.category === 'Technical').map((s) => (
+              <TouchableOpacity
+                key={s.id}
+                style={styles.researchCard}
+                onPress={() => router.push('/(tabs)/booking')}
+                activeOpacity={0.85}
+              >
+                <View style={styles.researchIconWrap}>
+                  <Ionicons name={s.icon as any} size={22} color={COLORS.primary} />
+                </View>
+                <View style={styles.researchCardBody}>
+                  <Text style={styles.researchCardTitle}>{s.title}</Text>
+                  <Text style={styles.researchCardDesc} numberOfLines={2}>{s.description}</Text>
+                  <View style={styles.researchCardFooter}>
+                    <Text style={styles.researchCardPrice}>{s.price}</Text>
+                    <View style={styles.researchCardMeta}>
+                      <Ionicons name="time-outline" size={12} color={COLORS.textSecondary} />
+                      <Text style={styles.researchCardTurnaround}>{s.turnaround}</Text>
+                    </View>
+                  </View>
+                </View>
+              </TouchableOpacity>
+            ))}
           </View>
+          <TouchableOpacity
+            style={styles.viewAllBtn}
+            onPress={() => router.push('/(tabs)/services')}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.viewAllText}>View All Services</Text>
+            <Ionicons name="arrow-forward" size={16} color={COLORS.accentOrange} />
+          </TouchableOpacity>
         </View>
 
         {/* CTA Section */}
@@ -473,42 +546,165 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
   },
-  // Offer Image
-  offerImageContainer: {
+  // Offer Cards
+  offerCard: {
+    backgroundColor: COLORS.white,
     borderRadius: BORDER_RADIUS.lg,
-    overflow: 'hidden',
+    padding: SPACING.md,
+    marginBottom: SPACING.md,
     ...SHADOWS.medium,
+    borderWidth: 1,
+    borderColor: COLORS.lightGray,
+    overflow: 'hidden',
   },
-  offerImage: {
-    width: '100%',
-    height: 300,
-  },
-  offerOverlay: {
-    position: 'absolute',
-    top: SPACING.md,
-    right: SPACING.md,
-  },
-  offerBadge: {
+  offerPopularBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: COLORS.accent,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     borderRadius: BORDER_RADIUS.full,
+    marginBottom: SPACING.sm,
   },
-  offerBadgeText: {
+  offerPopularText: {
     color: COLORS.white,
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '800',
-    letterSpacing: 1,
+    letterSpacing: 0.8,
   },
-  // Flyer
-  flyerContainer: {
-    borderRadius: BORDER_RADIUS.lg,
-    overflow: 'hidden',
-    ...SHADOWS.medium,
+  offerCardTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
   },
-  flyerImage: {
-    width: '100%',
-    height: 350,
+  offerCardLeft: {
+    flex: 1,
+    paddingRight: SPACING.sm,
+  },
+  offerCardTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
+    marginBottom: 4,
+  },
+  offerCardSub: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+  },
+  offerPriceCol: {
+    alignItems: 'flex-end',
+  },
+  offerNormalPrice: {
+    fontSize: 12,
+    color: COLORS.mediumGray,
+    textDecorationLine: 'line-through',
+  },
+  offerDiscountedPrice: {
+    fontSize: 22,
+    fontWeight: '900',
+    color: COLORS.primary,
+  },
+  offerSaveBadge: {
+    backgroundColor: COLORS.success + '18',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: BORDER_RADIUS.full,
+    marginTop: 4,
+  },
+  offerSaveText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.success,
+  },
+  offerDivider: {
+    height: 1,
+    backgroundColor: COLORS.lightGray,
+    marginVertical: SPACING.sm,
+  },
+  offerFeatures: {
+    gap: 6,
+  },
+  offerFeatureRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  offerFeatureText: {
+    fontSize: 13,
+    color: COLORS.textSecondary,
+    flex: 1,
+  },
+  offerBookRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 4,
+    marginTop: SPACING.sm,
+  },
+  offerBookText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
+  // Research Services
+  researchGrid: {
+    gap: 10,
+  },
+  researchCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: COLORS.white,
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING.md,
+    gap: 12,
+    ...SHADOWS.small,
+    borderWidth: 1,
+    borderColor: COLORS.lightGray,
+  },
+  researchIconWrap: {
+    width: 42,
+    height: 42,
+    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: COLORS.primary + '10',
+    justifyContent: 'center',
+    alignItems: 'center',
+    flexShrink: 0,
+  },
+  researchCardBody: {
+    flex: 1,
+  },
+  researchCardTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.textPrimary,
+    marginBottom: 3,
+  },
+  researchCardDesc: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    lineHeight: 17,
+    marginBottom: 8,
+  },
+  researchCardFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  researchCardPrice: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.accent,
+  },
+  researchCardMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  researchCardTurnaround: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
   },
   // CTA
   ctaSection: {

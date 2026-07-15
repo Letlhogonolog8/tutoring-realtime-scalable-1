@@ -1,12 +1,30 @@
-import { Tabs } from 'expo-router';
+import { useEffect, useRef } from 'react';
+import { Tabs, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../lib/theme';
+import { useAuth } from '../../lib/auth';
 
 function TabBarIcon({ name, color, size }: { name: any; color: string; size: number }) {
   return <Ionicons name={name} size={size} color={color} />;
 }
 
 export default function TabLayout() {
+  const { profile, user, loading } = useAuth();
+  const router = useRouter();
+  const isAdmin = profile?.role === 'admin';
+  const isTutor = profile?.role === 'tutor';
+
+  const hadUser = useRef(false);
+
+  useEffect(() => {
+    if (user) {
+      hadUser.current = true;
+    }
+    if (!loading && !user && hadUser.current) {
+      router.replace('/auth');
+    }
+  }, [user, loading, router]);
+
   return (
     <Tabs
       screenOptions={{
@@ -52,6 +70,7 @@ export default function TabLayout() {
           tabBarIcon: ({ color, size }) => (
             <TabBarIcon name="calendar" color={color} size={size} />
           ),
+          href: isAdmin || isTutor ? null : undefined,
         }}
       />
       <Tabs.Screen

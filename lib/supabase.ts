@@ -11,15 +11,23 @@ const supabaseKey =
   (Constants.expoConfig?.extra?.supabaseAnonKey as string | undefined) ||
   '';
 
-if (__DEV__) {
-  if (!supabaseUrl || !supabaseKey) {
-    console.warn(
-      '[Supabase] Missing credentials. Create a .env file with ' +
-      'EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.'
-    );
+if (!supabaseUrl || !supabaseKey) {
+  const msg =
+    '[Supabase] EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY must be set. ' +
+    'Create a .env file from .env.example and fill in your Supabase project credentials.';
+  if (__DEV__) {
+    console.warn(msg);
+  } else {
+    throw new Error(msg);
   }
-  if (supabaseUrl && !supabaseUrl.startsWith('https://')) {
-    console.warn('[Supabase] URL should start with https://');
+}
+
+if (supabaseUrl && !supabaseUrl.startsWith('https://')) {
+  const urlMsg = '[Supabase] URL must start with https://';
+  if (__DEV__) {
+    console.warn(urlMsg);
+  } else {
+    throw new Error(urlMsg);
   }
 }
 

@@ -4,11 +4,15 @@ import { StatusBar } from 'expo-status-bar';
 import { AuthProvider } from '../lib/auth';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { isExpoGo } from '../lib/notifications';
+import { initSentry } from '../lib/sentry';
+import OfflineBanner from '../components/OfflineBanner';
 
 if (typeof globalThis.fetch === 'undefined') {
   // @ts-ignore
   globalThis.fetch = fetch;
 }
+
+initSentry();
 
 function NotificationHandler() {
   const router = useRouter();
@@ -26,6 +30,8 @@ function NotificationHandler() {
         Notifications.setNotificationHandler({
           handleNotification: async () => ({
             shouldShowAlert: true,
+            shouldShowBanner: true,
+            shouldShowList: true,
             shouldPlaySound: true,
             shouldSetBadge: true,
           }),
@@ -68,6 +74,7 @@ export default function RootLayout() {
     <ErrorBoundary>
       <AuthProvider>
         <StatusBar style="light" />
+        <OfflineBanner />
         <NotificationHandler />
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="index" options={{ headerShown: false }} />
@@ -75,6 +82,8 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="checkout" options={{ headerShown: false }} />
           <Stack.Screen name="admin/dashboard" options={{ headerShown: false }} />
+          <Stack.Screen name="tutor/dashboard" options={{ headerShown: false }} />
+          <Stack.Screen name="auth/reset-password" options={{ headerShown: false }} />
         </Stack>
       </AuthProvider>
     </ErrorBoundary>

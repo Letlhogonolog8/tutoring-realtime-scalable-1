@@ -94,6 +94,35 @@ export interface PaginatedResult<T> {
   hasMore: boolean;
 }
 
+export type AppRole = 'student' | 'tutor' | 'admin';
+
+export function normalizeRole(role?: string | null): AppRole {
+  if (role === 'admin') return 'admin';
+  if (role === 'tutor') return 'tutor';
+  return 'student';
+}
+
+export function isAdminRole(role?: string | null): boolean {
+  return normalizeRole(role) === 'admin';
+}
+
+export interface TutorProfile {
+  id: string;
+  full_name: string;
+  email: string;
+  phone: string | null;
+  bio: string | null;
+  specializations: string[];
+  qualifications: string | null;
+  experience_years: number;
+  hourly_rate: number | null;
+  is_active: boolean;
+  profile_user_id: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 // ============================================================================
 // ROLE CHECKING
 // ============================================================================
@@ -129,7 +158,7 @@ export async function checkIsAdmin(): Promise<boolean> {
       .eq('user_id', user.id)
       .maybeSingle();
 
-    if (!userRoleError && (userRoleRow?.role === 'admin' || userRoleRow?.role === 'super_admin')) {
+    if (!userRoleError && userRoleRow?.role === 'admin') {
       return true;
     }
 
@@ -139,7 +168,7 @@ export async function checkIsAdmin(): Promise<boolean> {
       .eq('id', user.id)
       .maybeSingle();
 
-    if (!profileError && (profileRow?.role === 'admin' || profileRow?.role === 'super_admin')) {
+    if (!profileError && profileRow?.role === 'admin') {
       return true;
     }
   } catch (err) {
@@ -153,7 +182,7 @@ export async function getUserRole(): Promise<string> {
   try {
     const { data, error } = await supabase.rpc('get_user_role');
     if (!error && data) {
-      return data;
+      return normalizeRole(data);
     }
   } catch (err) {
     console.error('Error getting user role via RPC:', err);
@@ -171,7 +200,7 @@ export async function getUserRole(): Promise<string> {
       if (sessionError) {
         console.error('Error getting current session for role fallback:', sessionError);
       }
-      return 'user';
+      return 'student';
     }
 
     const { data: userRoleRow, error: userRoleError } = await supabase
@@ -181,7 +210,7 @@ export async function getUserRole(): Promise<string> {
       .maybeSingle();
 
     if (!userRoleError && userRoleRow?.role) {
-      return userRoleRow.role;
+      return normalizeRole(userRoleRow.role);
     }
 
     const { data: profileRow, error: profileError } = await supabase
@@ -191,13 +220,13 @@ export async function getUserRole(): Promise<string> {
       .maybeSingle();
 
     if (!profileError && profileRow?.role) {
-      return profileRow.role;
+      return normalizeRole(profileRow.role);
     }
   } catch (err) {
     console.error('Error getting user role via fallback:', err);
   }
 
-  return 'user';
+  return 'student';
 }
 
 // ============================================================================
@@ -242,7 +271,14 @@ export async function getAdminStats(): Promise<AdminStats | null> {
         last_7_days: parseFloat(revenueStats.revenue_last_7_days) || 0,
         last_30_days: parseFloat(revenueStats.revenue_last_30_days) || 0,
       },
-    };
+      extra: {
+        revenue_prev_30_days: parseFloat(revenueStats.revenue_prev_30_days) || 0,
+        bookings_prev_30_days: bookingStats.bookings_prev_30_days || 0,
+        total_clients: parseInt(revenueStats.total_clients) || 0,
+        active_tutors: parseInt(revenueStats.active_tutors) || 0,
+        unread_messages: parseInt(revenueStats.unread_messages) || 0,
+      },
+    } as any;
   } catch (err) {
     console.error('Error fetching admin stats:', err);
     return null;
@@ -562,3 +598,156 @@ export async function getAuditLog(limit: number = 50) {
     return [];
   }
 }
+
+// ============================================================================
+// TUTORS MANAGEMENT
+// ============================================================================
+
+export async function getAllTutors(filters?: {
+  search?: string;
+  showInactive?: boolean;
+  limit?: number;
+  page?: number;
+}): Promise<PaginatedResult<TutorProfile>> {
+  try {
+    const limit = filters?.limit ?? 25;
+    const page = filters?.page ?? 1;
+    const from = (page - 1) * limit;
+    const to = from + limit - 1;
+
+    let query = supabase
+      .from('tutors')
+      .select('*', { count: 'exact' })
+      .order('created_at', { ascending: false });
+
+    if (!filters?.showInactive) {
+      query = query.eq('is_active', true);
+    }
+
+    if (filters?.search) {
+      query = query.or(
+        `full_name.ilike.%${filters.search}%,email.ilike.%${filters.search}%,specializations.cs.{${filters.search}}`
+      );
+    }
+
+    const { data, error, count } = await query.range(from, to);
+    if (error) throw error;
+    return {
+      data: (data || []) as TutorProfile[],
+      total: count || 0,
+      hasMore: (count || 0) > page * limit,
+    };
+  } catch (err) {
+    console.error('Error fetching tutors:', err);
+    return { data: [], total: 0, hasMore: false };
+  }
+}
+
+export async function createTutor(
+  tutor: Omit<TutorProfile, 'id' | 'is_active' | 'profile_user_id' | 'created_by' | 'created_at' | 'updated_at'>
+): Promise<{ data: TutorProfile | null; temporaryPassword?: string; error?: string }> {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error('Not authenticated');
+
+    const supabaseUrl =
+      process.env.EXPO_PUBLIC_SUPABASE_URL || '';
+
+    const res = await fetch(`${supabaseUrl}/functions/v1/admin-create-tutor`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify({
+        full_name: tutor.full_name,
+        email: tutor.email,
+        phone: tutor.phone ?? null,
+        bio: tutor.bio ?? null,
+        specializations: tutor.specializations ?? [],
+        qualifications: tutor.qualifications ?? null,
+        experience_years: tutor.experience_years ?? 0,
+        hourly_rate: tutor.hourly_rate ?? null,
+      }),
+    });
+
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || 'Failed to create tutor');
+    if (!json.temporary_password) {
+      throw new Error(
+        'Tutor was saved, but no temporary password was returned. Redeploy the admin-create-tutor function and try again.'
+      );
+    }
+    return {
+      data: json.tutor as TutorProfile,
+      temporaryPassword: json.temporary_password,
+    };
+  } catch (err: any) {
+    console.error('Error creating tutor:', err);
+    return { data: null, error: err.message };
+  }
+}
+
+export async function updateTutor(
+  tutorId: string,
+  updates: Partial<Pick<TutorProfile, 'full_name' | 'email' | 'phone' | 'bio' | 'specializations' | 'qualifications' | 'experience_years' | 'hourly_rate'>>
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { error } = await supabase
+      .from('tutors')
+      .update(updates)
+      .eq('id', tutorId);
+
+    if (error) throw error;
+    return { success: true };
+  } catch (err: any) {
+    console.error('Error updating tutor:', err);
+    return { success: false, error: err.message };
+  }
+}
+
+export async function toggleTutorActive(
+  tutorId: string,
+  isActive: boolean
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { error } = await supabase.rpc('admin_toggle_tutor_active', {
+      p_tutor_id: tutorId,
+      p_is_active: isActive,
+    });
+
+    if (error) throw error;
+    return { success: true };
+  } catch (err: any) {
+    console.error('Error toggling tutor active status:', err);
+    return { success: false, error: err.message };
+  }
+}
+
+export async function deleteTutor(
+  tutorId: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error('Not authenticated');
+
+    const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
+
+    const res = await fetch(`${supabaseUrl}/functions/v1/admin-delete-tutor`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify({ tutor_id: tutorId }),
+    });
+
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || 'Failed to delete tutor');
+    return { success: true };
+  } catch (err: any) {
+    console.error('Error deleting tutor:', err);
+    return { success: false, error: err.message };
+  }
+}
+

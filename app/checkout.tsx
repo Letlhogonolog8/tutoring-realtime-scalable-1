@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -12,6 +12,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
+import { trackScreen, trackEvent } from '../lib/analytics';
+import { supabase } from '../lib/supabase';
+
 import Header from '../components/Header';
 import { COLORS, SPACING, BORDER_RADIUS, SHADOWS } from '../lib/theme';
 import { useAuth } from '../lib/auth';
@@ -44,14 +47,49 @@ export default function CheckoutScreen() {
   const [showSuccess, setShowSuccess] = useState(false);
   const [uploadingProof, setUploadingProof] = useState(false);
   const [paymentProofName, setPaymentProofName] = useState('');
+  const [liveStatus, setLiveStatus] = useState<Payment['status'] | null>(null);
+  const realtimeChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
 
   const servicePrice = calculateServicePrice(serviceType);
   const vatAmount = servicePrice * 0.15;
   const totalAmount = servicePrice + vatAmount;
 
   useEffect(() => {
+    trackScreen('Checkout');
+    trackEvent('checkout_opened', { service_type: serviceType, amount: calculateServicePrice(serviceType) });
     loadPaymentMethods();
-  }, []);
+  }, [serviceType]);
+
+  useEffect(() => {
+    if (!payment?.id) return;
+
+    setLiveStatus(payment.status as Payment['status']);
+
+    const channel = supabase
+      .channel(`payment-status-${payment.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'payments',
+          filter: `id=eq.${payment.id}`,
+        },
+        (payload) => {
+          const updated = payload.new as Payment;
+          setLiveStatus(updated.status);
+          setPayment((prev) => prev ? { ...prev, ...updated } : prev);
+        }
+      )
+      .subscribe();
+
+    realtimeChannelRef.current = channel;
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [payment?.id]);
 
   const loadPaymentMethods = async () => {
     setLoading(true);
@@ -78,15 +116,21 @@ export default function CheckoutScreen() {
 
     setProcessing(true);
     try {
+      trackEvent('payment_initiated', {
+        payment_method: selectedMethod.type,
+        amount: totalAmount,
+        service_type: serviceType,
+      });
+
       const { data, error } = await createPayment({
-        bookingId,
+        bookingId: bookingId!,
         amount: totalAmount,
         paymentMethod: selectedMethod.type,
         notes: `Payment for ${serviceType}`,
       });
 
       if (error) throw error;
-      
+
       setPayment(data);
       setShowSuccess(true);
     } catch (err: any) {
@@ -136,8 +180,10 @@ export default function CheckoutScreen() {
       notifyAdmins(
         'Proof of Payment Uploaded',
         `A client has uploaded proof of payment for booking ${bookingId}. Please review and confirm.`,
-        { type: 'new_payment_proof', bookingId, paymentId: payment.id }
+        { type: 'new_payment_proof', bookingId: bookingId!, paymentId: payment.id }
       );
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'An unexpected error occurred. Please try again.');
     } finally {
       setUploadingProof(false);
     }
@@ -153,11 +199,11 @@ export default function CheckoutScreen() {
             Invalid checkout link. Please go back and try booking again.
           </Text>
           <TouchableOpacity
-            style={[styles.proceedButton, { marginTop: SPACING.lg, backgroundColor: COLORS.primary }]}
+            style={[styles.proceedBtn, { marginTop: SPACING.lg, backgroundColor: COLORS.primary }]}
             onPress={() => router.replace('/(tabs)/booking')}
             activeOpacity={0.8}
           >
-            <Text style={styles.proceedButtonText}>Back to Booking</Text>
+            <Text style={styles.proceedBtnText}>Back to Booking</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -189,6 +235,19 @@ export default function CheckoutScreen() {
             <Text style={styles.successDesc}>
               Your payment reference has been generated. Please complete the payment using the details below.
             </Text>
+
+            {liveStatus && (
+              <View style={[styles.statusBadge, liveStatus === 'confirmed' || liveStatus === 'completed' ? styles.statusBadgeSuccess : styles.statusBadgePending]}>
+                <Ionicons
+                  name={liveStatus === 'confirmed' || liveStatus === 'completed' ? 'checkmark-circle' : 'time-outline'}
+                  size={16}
+                  color={liveStatus === 'confirmed' || liveStatus === 'completed' ? COLORS.success : COLORS.warning}
+                />
+                <Text style={[styles.statusBadgeText, { color: liveStatus === 'confirmed' || liveStatus === 'completed' ? COLORS.success : COLORS.warning }]}>
+                  {liveStatus === 'confirmed' ? 'Payment Confirmed' : liveStatus === 'completed' ? 'Payment Complete' : 'Awaiting Confirmation'}
+                </Text>
+              </View>
+            )}
 
             {/* Payment Reference Card */}
             <View style={styles.referenceCard}>
@@ -502,5 +561,10 @@ const styles = StyleSheet.create({
   
   doneBtn: { backgroundColor: COLORS.primary, paddingHorizontal: 32, paddingVertical: 14, borderRadius: BORDER_RADIUS.md, marginTop: SPACING.md },
   doneBtnText: { color: COLORS.white, fontSize: 15, fontWeight: '700' },
+
+  statusBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: BORDER_RADIUS.full, borderWidth: 1, marginBottom: SPACING.md },
+  statusBadgePending: { backgroundColor: '#FEF3C7', borderColor: COLORS.warning },
+  statusBadgeSuccess: { backgroundColor: '#D1FAE5', borderColor: COLORS.success },
+  statusBadgeText: { fontSize: 13, fontWeight: '700' },
 });
 

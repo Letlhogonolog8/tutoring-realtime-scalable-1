@@ -69,14 +69,14 @@ export default function ChatWidget() {
 
     try {
       const { data, error } = await supabase.functions.invoke('ai-research-assistant', {
-        body: { question: text.trim() },
+        body: { message: text.trim() },
       });
 
       if (error) throw error;
 
       const botMsg: Message = {
         id: nextId(),
-        text: data?.response || 'Thank you for your question. Please contact us directly at 084 477 0485 for detailed assistance.',
+        text: data?.message || 'Thank you for your question. Please contact us directly at 084 477 0485 for detailed assistance.',
         isUser: false,
         timestamp: new Date(),
       };
@@ -190,6 +190,7 @@ export default function ChatWidget() {
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
+                style={styles.quickScroll}
                 contentContainerStyle={styles.quickContainer}
               >
                 {QUICK_QUESTIONS.map((q, i) => (
@@ -199,7 +200,7 @@ export default function ChatWidget() {
                     onPress={() => sendMessage(q)}
                     activeOpacity={0.7}
                   >
-                    <Text style={styles.quickText}>{q}</Text>
+                    <Text style={styles.quickText} numberOfLines={1}>{q}</Text>
                   </TouchableOpacity>
                 ))}
               </ScrollView>
@@ -365,18 +366,29 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.6)',
   },
   quickContainer: {
+    alignItems: 'center',
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
     gap: 8,
+  },
+  quickScroll: {
+    flexGrow: 0,
+    flexShrink: 0,
+    maxHeight: 58,
+    backgroundColor: COLORS.offWhite,
   },
   quickChip: {
     backgroundColor: COLORS.white,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: BORDER_RADIUS.full,
+    borderRadius: BORDER_RADIUS.md,
     borderWidth: 1,
     borderColor: COLORS.primary + '30',
     marginRight: 8,
+    alignSelf: 'center',
+    minHeight: 36,
+    maxWidth: 220,
+    justifyContent: 'center',
   },
   quickText: {
     fontSize: 12,

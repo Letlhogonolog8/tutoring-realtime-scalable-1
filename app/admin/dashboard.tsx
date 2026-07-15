@@ -19,8 +19,10 @@ import AdminBookings from '../../components/admin/AdminBookings';
 import AdminMessages from '../../components/admin/AdminMessages';
 import AdminClients from '../../components/admin/AdminClients';
 import AdminPayments from '../../components/admin/AdminPayments';
+import AdminTutors from '../../components/admin/AdminTutors';
+import AdminSettings from '../../components/admin/AdminSettings';
 
-type TabType = 'overview' | 'bookings' | 'messages' | 'clients' | 'payments';
+type TabType = 'overview' | 'bookings' | 'messages' | 'clients' | 'payments' | 'tutors' | 'settings';
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -32,7 +34,7 @@ export default function AdminDashboard() {
 
   const checkAdminAccess = useCallback(async () => {
     if (!user) {
-      router.replace('/');
+      router.replace('/auth');
       return;
     }
 
@@ -67,7 +69,7 @@ export default function AdminDashboard() {
         style: 'destructive',
         onPress: async () => {
           await signOut();
-          router.replace('/');
+          router.replace('/auth');
         },
       },
     ]);
@@ -99,7 +101,7 @@ export default function AdminDashboard() {
           <View style={styles.adminBadge}>
             <Ionicons name="shield-checkmark" size={16} color={COLORS.white} />
             <Text style={styles.adminBadgeText}>
-              {userRole === 'super_admin' ? 'SUPER ADMIN' : 'ADMIN'}
+              ADMIN
             </Text>
           </View>
           <Text style={styles.adminEmail}>{user?.email}</Text>
@@ -195,6 +197,36 @@ export default function AdminDashboard() {
             Payments
           </Text>
         </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.tab, activeTab === 'tutors' && styles.tabActive]}
+          onPress={() => setActiveTab('tutors')}
+          activeOpacity={0.7}
+        >
+          <Ionicons
+            name="school"
+            size={18}
+            color={activeTab === 'tutors' ? COLORS.primary : COLORS.textSecondary}
+          />
+          <Text style={[styles.tabText, activeTab === 'tutors' && styles.tabTextActive]}>
+            Tutors
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.tab, activeTab === 'settings' && styles.tabActive]}
+          onPress={() => setActiveTab('settings')}
+          activeOpacity={0.7}
+        >
+          <Ionicons
+            name="settings"
+            size={18}
+            color={activeTab === 'settings' ? COLORS.primary : COLORS.textSecondary}
+          />
+          <Text style={[styles.tabText, activeTab === 'settings' && styles.tabTextActive]}>
+            Settings
+          </Text>
+        </TouchableOpacity>
       </ScrollView>
 
       {/* Tab Content */}
@@ -204,6 +236,8 @@ export default function AdminDashboard() {
         {activeTab === 'messages' && <AdminMessages />}
         {activeTab === 'clients' && <AdminClients />}
         {activeTab === 'payments' && <AdminPayments />}
+        {activeTab === 'tutors' && <AdminTutors />}
+        {activeTab === 'settings' && <AdminSettings />}
       </View>
     </View>
   );

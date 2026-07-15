@@ -20,6 +20,8 @@ import { saveDraftBooking, getDraftBooking, clearDraftBooking } from '../../lib/
 import { checkRateLimit, setRateLimit, getRemainingCooldown } from '../../lib/rateLimit';
 import { scheduleBookingNotification } from '../../lib/notifications';
 import { notifyAdmins } from '../../lib/push';
+import { trackScreen, trackEvent, AnalyticsEvents } from '../../lib/analytics';
+import { checkConnectivity } from '../../lib/network';
 
 const SERVICE_CATEGORIES = ['Research', 'Technical', 'Business'];
 
@@ -70,6 +72,11 @@ export default function BookingScreen() {
       if (profile.phone && !phone) setPhone(profile.phone);
     }
   }, [user, profile, fullName, email, phone]);
+
+  useEffect(() => {
+    trackScreen('Booking');
+    trackEvent(AnalyticsEvents.BOOKING_STARTED);
+  }, []);
 
   // Load draft on mount
   useEffect(() => {
@@ -156,9 +163,15 @@ export default function BookingScreen() {
   };
 
   const handleSubmit = async () => {
-    const canSubmit = await checkRateLimit('booking', 30);
+    const online = await checkConnectivity();
+    if (!online) {
+      Alert.alert('No Connection', 'Please check your internet connection and try again.');
+      return;
+    }
+
+    const canSubmit = await checkRateLimit('booking', 60);
     if (!canSubmit) {
-      const remaining = await getRemainingCooldown('booking', 30);
+      const remaining = await getRemainingCooldown('booking', 60);
       Alert.alert('Please Wait', `You can submit another booking in ${remaining} seconds.`);
       return;
     }
@@ -188,12 +201,19 @@ export default function BookingScreen() {
         date: selectedDate,
         time: selectedTime,
       });
-      notifyAdmins(
+      await notifyAdmins(
         'New Booking Received',
         `${fullName.trim()} booked ${selectedService} for ${selectedDate} at ${selectedTime}`,
         { type: 'new_booking', bookingId: data.id }
       );
       
+      trackEvent(AnalyticsEvents.BOOKING_COMPLETED, {
+        service: selectedService,
+        category: selectedCategory,
+        date: selectedDate,
+        time: selectedTime,
+        booking_id: data.id,
+      });
       setBookingId(data.id);
       setSubmitted(true);
     } catch (err: any) {
@@ -345,7 +365,7 @@ export default function BookingScreen() {
 
               <TouchableOpacity
                 style={styles.nextBtn}
-                onPress={() => validateStep1() && setStep(2)}
+                onPress={() => { if (validateStep1()) { trackEvent(AnalyticsEvents.BOOKING_STEP_COMPLETED, { step: 1 }); setStep(2); } }}
                 activeOpacity={0.8}
               >
                 <Text style={styles.nextBtnText}>Continue</Text>
@@ -413,7 +433,7 @@ export default function BookingScreen() {
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.nextBtn}
-                  onPress={() => validateStep2() && setStep(3)}
+                  onPress={() => { if (validateStep2()) { trackEvent(AnalyticsEvents.BOOKING_STEP_COMPLETED, { step: 2, service: selectedService, category: selectedCategory }); setStep(3); } }}
                   activeOpacity={0.8}
                 >
                   <Text style={styles.nextBtnText}>Continue</Text>
@@ -484,7 +504,7 @@ export default function BookingScreen() {
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.nextBtn}
-                  onPress={() => validateStep3() && setStep(4)}
+                  onPress={() => { if (validateStep3()) { trackEvent(AnalyticsEvents.BOOKING_STEP_COMPLETED, { step: 3, date: selectedDate, time: selectedTime }); setStep(4); } }}
                   activeOpacity={0.8}
                 >
                   <Text style={styles.nextBtnText}>Review</Text>

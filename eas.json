@@ -4,11 +4,23 @@
     "appVersionSource": "remote"
   },
   "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "channel": "development"
+    },
     "preview": {
-      "distribution": "internal"
+      "distribution": "internal",
+      "channel": "preview"
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "channel": "production",
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://mphoalemlpkonzrmrjyr.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1waG9hbGVtbHBrb256cm1yanlyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU5MTM5MTYsImV4cCI6MjA5MTQ4OTkxNn0.rPBCJgxvzK9y1E3_Stg3SmKeuip8U_tdKv9BLNlTTUA",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://a00d58e5ae03ffa38df356538608ef48@o4510818696560640.ingest.de.sentry.io/4510818703769680"
+      }
     }
   },
   "submit": {

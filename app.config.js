@@ -28,6 +28,8 @@ module.exports = {
     },
     plugins: [
       'expo-router',
+      'expo-font',
+      'expo-web-browser',
       [
         'expo-splash-screen',
         {
@@ -49,6 +51,13 @@ module.exports = {
         'expo-document-picker',
         {
           iCloudContainerEnvironment: 'Production',
+        },
+      ],
+      [
+        '@sentry/react-native/expo',
+        {
+          organization: 'sentry',
+          project: 'javascript-react-bj',
         },
       ],
     ],

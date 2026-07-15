@@ -17,7 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SPACING, BORDER_RADIUS, SHADOWS, IMAGES } from '../lib/theme';
 import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
-import { checkIsAdmin } from '../lib/admin';
+import { getUserRole } from '../lib/admin';
 
 type AuthMode = 'signin' | 'signup' | 'reset';
 
@@ -85,15 +85,32 @@ export default function AuthModal({ visible, onClose, loginType = 'client', onAd
       await wait(250);
     }
 
-    let isAdmin = false;
+    let userRole = 'student';
 
     if (sessionReady) {
       for (let i = 0; i < 8; i++) {
-        isAdmin = await checkIsAdmin();
-        if (isAdmin) break;
+        userRole = await getUserRole();
+        if (userRole !== 'student') break;
         await wait(250);
       }
     }
+
+    let mustChangePassword = false;
+
+    if (sessionReady) {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user) {
+        const { data: profileRow } = await supabase
+          .from('profiles')
+          .select('must_change_password')
+          .eq('id', session.user.id)
+          .maybeSingle();
+        mustChangePassword = profileRow?.must_change_password === true;
+      }
+    }
+
+    const isAdmin = userRole === 'admin';
+    const isTutor = userRole === 'tutor';
 
     if (loginType === 'admin' && !isAdmin) {
       await signOut();
@@ -106,12 +123,22 @@ export default function AuthModal({ visible, onClose, loginType = 'client', onAd
     onClose();
     setLoading(false);
 
+    if (mustChangePassword) {
+      router.replace('/auth/reset-password');
+      return;
+    }
+
     if (isAdmin) {
       if (onAdminSuccess) {
         onAdminSuccess();
       } else {
         router.replace('/admin/dashboard');
       }
+      return;
+    }
+
+    if (isTutor) {
+      router.replace('/tutor/dashboard');
       return;
     }
 
@@ -196,7 +223,7 @@ export default function AuthModal({ visible, onClose, loginType = 'client', onAd
                 {mode === 'signin' && (loginType === 'admin'
                   ? 'Restricted to authorized administrators only'
                   : 'Sign in to access your bookings and profile')}
-                {mode === 'signup' && 'Join us to book services and track your projects'}
+                {mode === 'signup' && 'Student accounts only. Tutors receive login credentials from the Admin.'}
                 {mode === 'reset' && 'Enter your email to receive a reset link'}
               </Text>
             </View>
@@ -218,17 +245,18 @@ export default function AuthModal({ visible, onClose, loginType = 'client', onAd
             {/* Sign In Form */}
             {mode === 'signin' && (
               <View style={styles.form}>
-                <Text style={styles.label}>Username</Text>
+                <Text style={styles.label}>Username or Email</Text>
                 <View style={styles.inputWrap}>
                   <Ionicons name="at-outline" size={18} color={COLORS.mediumGray} />
                   <TextInput
                     style={styles.input}
-                    placeholder="your_username"
+                    placeholder="username or email@example.com"
                     placeholderTextColor={COLORS.mediumGray}
                     value={username}
                     onChangeText={(t) => { setUsername(t); setError(''); }}
                     autoCapitalize="none"
                     autoCorrect={false}
+                    keyboardType="email-address"
                   />
                 </View>
 

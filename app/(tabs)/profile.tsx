@@ -223,7 +223,7 @@ export default function ProfileScreen() {
         style: 'destructive',
         onPress: async () => {
           await signOut();
-          router.replace('/');
+          router.replace('/auth');
         },
       },
     ]);
@@ -244,7 +244,7 @@ export default function ProfileScreen() {
           </Text>
           <TouchableOpacity
             style={styles.signInPromptBtn}
-            onPress={() => router.replace('/')}
+            onPress={() => router.replace('/auth')}
             activeOpacity={0.8}
           >
             <Ionicons name="log-in-outline" size={20} color={COLORS.white} />

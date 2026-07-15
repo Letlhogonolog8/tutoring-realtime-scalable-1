@@ -101,7 +101,7 @@ export default function AdminPayments() {
           { text: 'Cancel', style: 'cancel' },
           {
             text: 'Confirm',
-            onPress: async (transactionId) => {
+            onPress: async (transactionId?: string) => {
               const { success, error } = await confirmPayment(paymentId, transactionId);
               if (success) {
                 Alert.alert('Success', 'Payment confirmed successfully');

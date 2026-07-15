@@ -2,12 +2,12 @@ import React, { useEffect } from 'react';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../lib/auth';
-import { checkIsAdmin } from '../lib/admin';
+import { getUserRole } from '../lib/admin';
 import { COLORS } from '../lib/theme';
 
 export default function AppEntry() {
   const router = useRouter();
-  const { user, loading } = useAuth();
+  const { user, profile, loading } = useAuth();
 
   useEffect(() => {
     let cancelled = false;
@@ -22,15 +22,22 @@ export default function AppEntry() {
         return;
       }
 
-      const isAdmin = await checkIsAdmin();
+      if (profile?.must_change_password) {
+        router.replace('/auth/reset-password');
+        return;
+      }
+
+      const role = await getUserRole();
       if (cancelled) {
         return;
       }
 
-      if (isAdmin) {
+      if (role === 'admin') {
         router.replace('/admin/dashboard');
+      } else if (role === 'tutor') {
+        router.replace('/tutor/dashboard');
       } else {
-        router.replace('/(tabs)/profile');
+        router.replace('/(tabs)');
       }
     };
 
@@ -39,7 +46,7 @@ export default function AppEntry() {
     return () => {
       cancelled = true;
     };
-  }, [loading, router, user]);
+  }, [loading, profile?.must_change_password, router, user]);
 
   return (
     <View style={styles.container}>

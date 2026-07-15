@@ -1,7 +1,7 @@
 import React, { Component, ReactNode } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { supabase } from '../lib/supabase';
+import { captureError } from '../lib/sentry';
 
 interface Props {
   children: ReactNode;
@@ -24,15 +24,9 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, errorInfo: any) {
     console.error('ErrorBoundary caught:', error, errorInfo);
-    supabase.from('analytics_events').insert({
-      event_name: 'app_crash',
-      properties: {
-        message: error.message,
-        stack: error.stack?.slice(0, 2000),
-        component_stack: errorInfo?.componentStack?.slice(0, 2000),
-      },
-      timestamp: new Date().toISOString(),
-    }).then();
+    captureError(error, {
+      component_stack: errorInfo?.componentStack?.slice(0, 2000),
+    });
   }
 
   render() {

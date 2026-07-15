@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  FlatList,
   TouchableOpacity,
   Alert,
   ActivityIndicator,
@@ -30,7 +29,6 @@ export default function DocumentManager() {
   const [documents, setDocuments] = useState<Document[]>([]);
   const [stats, setStats] = useState<DocumentStats | null>(null);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [filterCategory, setFilterCategory] = useState<string>('all');
 
   const loadDocuments = useCallback(async () => {
@@ -48,12 +46,6 @@ export default function DocumentManager() {
   useEffect(() => {
     loadDocuments();
   }, [loadDocuments]);
-
-  const onRefresh = async () => {
-    setRefreshing(true);
-    await loadDocuments();
-    setRefreshing(false);
-  };
 
   const handleDownload = async (document: Document) => {
     Alert.alert(
@@ -181,15 +173,9 @@ export default function DocumentManager() {
         ))}
       </ScrollView>
 
-      {/* Documents List */}
-      <FlatList
-        data={documents}
-        keyExtractor={(item) => item.id}
-        style={styles.list}
-        contentContainerStyle={documents.length === 0 ? styles.emptyListContent : undefined}
-        refreshing={refreshing}
-        onRefresh={onRefresh}
-        renderItem={({ item: doc }) => (
+      <View style={styles.list}>
+        {documents.length > 0 ? (
+          documents.map((doc) => (
             <View key={doc.id} style={styles.documentCard}>
               <View style={styles.documentHeader}>
                 <View
@@ -249,8 +235,8 @@ export default function DocumentManager() {
                 </View>
               </View>
             </View>
-        )}
-        ListEmptyComponent={
+          ))
+        ) : (
           <View style={styles.emptyContainer}>
             <Ionicons name="folder-open-outline" size={64} color={COLORS.mediumGray} />
             <Text style={styles.emptyTitle}>No Documents</Text>
@@ -260,8 +246,8 @@ export default function DocumentManager() {
                 : 'Upload your first document to get started'}
             </Text>
           </View>
-        }
-      />
+        )}
+      </View>
     </View>
   );
 }
@@ -310,8 +296,7 @@ const styles = StyleSheet.create({
   filterText: { fontSize: 13, fontWeight: '600', color: COLORS.textSecondary },
   filterTextActive: { color: COLORS.white },
 
-  list: { flex: 1, padding: SPACING.lg },
-  emptyListContent: { flexGrow: 1 },
+  list: { padding: SPACING.lg },
   documentCard: {
     backgroundColor: COLORS.white,
     borderRadius: BORDER_RADIUS.lg,

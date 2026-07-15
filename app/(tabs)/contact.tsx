@@ -27,6 +27,8 @@ import { useAuth } from '../../lib/auth';
 import { saveDraftContact, getDraftContact, clearDraftContact } from '../../lib/offlineStorage';
 import { checkRateLimit, setRateLimit, getRemainingCooldown } from '../../lib/rateLimit';
 import { notifyAdmins } from '../../lib/push';
+import { trackScreen, trackEvent, AnalyticsEvents } from '../../lib/analytics';
+import { checkConnectivity } from '../../lib/network';
 
 const SUBJECTS = [
   'General Inquiry',
@@ -58,6 +60,11 @@ export default function ContactScreen() {
       if (profile.phone && !phone) setPhone(profile.phone);
     }
   }, [user, profile, fullName, email, phone]);
+
+  useEffect(() => {
+    trackScreen('Contact');
+    trackEvent(AnalyticsEvents.CONTACT_FORM_OPENED);
+  }, []);
 
   // Load draft on mount
   useEffect(() => {
@@ -104,9 +111,15 @@ export default function ContactScreen() {
       return;
     }
 
-    const canSubmit = await checkRateLimit('contact', 30);
+    const online = await checkConnectivity();
+    if (!online) {
+      Alert.alert('No Connection', 'Please check your internet connection and try again.');
+      return;
+    }
+
+    const canSubmit = await checkRateLimit('contact', 60);
     if (!canSubmit) {
-      const remaining = await getRemainingCooldown('contact', 30);
+      const remaining = await getRemainingCooldown('contact', 60);
       Alert.alert('Please Wait', `You can submit another message in ${remaining} seconds.`);
       return;
     }
@@ -128,6 +141,7 @@ export default function ContactScreen() {
       
       await setRateLimit('contact');
       await clearDraftContact();
+      trackEvent(AnalyticsEvents.CONTACT_MESSAGE_SENT, { subject });
       notifyAdmins(
         'New Inquiry Received',
         `${fullName.trim()}: ${subject}`,

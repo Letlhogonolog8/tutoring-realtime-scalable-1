@@ -381,13 +381,28 @@ export async function getUserDocumentStats(): Promise<DocumentStats | null> {
       .from('user_document_stats')
       .select('*')
       .eq('user_id', user.id)
-      .single();
+      .maybeSingle();
 
-    if (error) throw error;
-    return data;
+    if (error) {
+      throw error;
+    }
+
+    return data ?? {
+      total_documents: 0,
+      active_documents: 0,
+      archived_documents: 0,
+      total_storage_used: 0,
+      last_upload_date: '',
+    };
   } catch (err) {
     console.error('Error fetching document stats:', err);
-    return null;
+    return {
+      total_documents: 0,
+      active_documents: 0,
+      archived_documents: 0,
+      total_storage_used: 0,
+      last_upload_date: '',
+    };
   }
 }
 

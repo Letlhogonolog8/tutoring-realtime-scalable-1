@@ -69,7 +69,7 @@ export default function AuthScreen() {
           visible
           onClose={() => {}}
           onAdminSuccess={() => router.replace('/admin/dashboard')}
-          onUserSuccess={() => router.replace('/(tabs)/profile')}
+          onUserSuccess={() => router.replace('/')}
         />
       </ScrollView>
     </View>
