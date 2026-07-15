@@ -29,3 +29,6 @@ android
 .metro-health-check*
 
 expo-env.d.ts
+
+# Supabase CLI temp files
+supabase/.temp/
